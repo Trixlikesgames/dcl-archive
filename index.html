@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ducty Challenge List Archive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gd: {
+              bg: '#0f0f0c',
+              card: '#161612',
+              cardHover: '#1f1f19',
+              border: '#2c2c24',
+              accent: '#facc15',
+              accentSoft: '#eab308'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f0f0c;
+      color: #f5f5f4;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tab-active {
+      background: rgba(250, 204, 21, 0.14);
+      color: #fef08a;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+    .tab-inactive {
+      color: #a8a29e;
+      border: 1px solid transparent;
+    }
+    .tab-inactive:hover {
+      color: #f5f5f4;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0d0d0b; }
+    ::-webkit-scrollbar-thumb { background: #2c2c24; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #444438; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-yellow-400/30 selection:text-yellow-100">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[#0f0f0c]/95 backdrop-blur border-b border-gd-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Brand + Badges -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-yellow-400 text-[#0d0d0b] flex items-center justify-center font-black text-xl shadow-lg shadow-yellow-400/20 shrink-0">
+            <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="4" y="4" width="28" height="28" rx="4" stroke="#0d0d0b" stroke-width="3.2" fill="#facc15"/>
+              <rect x="9.5" y="10.5" width="5.5" height="5.5" rx="1" fill="#0d0d0b"/>
+              <rect x="21" y="10.5" width="5.5" height="5.5" rx="1" fill="#0d0d0b"/>
+              <rect x="9.5" y="21.5" width="17" height="4.2" rx="1.2" fill="#0d0d0b"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight">
+              ducty <span class="text-yellow-400">challenge list archive</span>
+            </h1>
+            <p class="text-[10px] uppercase tracking-widest text-stone-400 font-semibold">Official Historical Record</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="live-date-badge" title="Updates automatically every day at midnight" class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-yellow-400/35 bg-yellow-400/10 text-yellow-200">
+            <i class="fa-regular fa-calendar text-yellow-300"></i>
+            <span id="live-date-text">Loading date...</span>
+          </span>
+          <button id="time-machine-btn" onclick="openTimeMachineModal()" title="View the list as it was on a past date" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border border-amber-400/40 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 transition-colors">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Time Machine</span>
+          </button>
+          <button id="cloud-status-badge" onclick="pullCloudState(true)" title="Click to force sync with Supabase" class="text-[11px] font-mono px-2.5 py-1 rounded-full border border-gd-border bg-gd-card text-stone-400 hover:text-white transition-colors">
+            <i class="fa-solid fa-cloud mr-1"></i>Cloud: checking
+          </button>
+          <span id="mobile-count-pill" class="md:hidden text-xs font-mono bg-gd-card border border-gd-border px-2.5 py-1 rounded-full text-yellow-200">0</span>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex items-center gap-1.5 flex-wrap">
+        <button id="tab-main" onclick="switchTab('main')" class="tab-active px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-fire text-yellow-400"></i>Main List (1-25)
+        </button>
+        <button id="tab-extended" onclick="switchTab('extended')" class="tab-inactive px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group"></i>Extended List (26-50)
+        </button>
+        <button id="tab-legacy" onclick="switchTab('legacy')" class="tab-inactive px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-clock-rotate-left"></i>Legacy List (50+)
+        </button>
+        <button id="tab-leaderboard" onclick="switchTab('leaderboard')" class="tab-inactive px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-trophy"></i>Leaderboard
+        </button>
+        <button id="tab-old" onclick="switchTab('old')" class="tab-inactive px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-box-archive"></i>Old Stuff
+        </button>
+        <button id="tab-admin" onclick="openAdminGate()" title="Admin Panel" class="tab-inactive px-2.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5">
+          <i class="fa-solid fa-lock text-yellow-400"></i>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Time Machine Active Banner -->
+    <div id="time-machine-banner" class="hidden mb-4 bg-amber-500/15 border border-amber-400/50 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-sm text-amber-200">
+        <i class="fa-solid fa-clock-rotate-left text-amber-300 text-base"></i>
+        <span>Viewing archive snapshot: <strong id="tm-banner-label" class="text-white"></strong></span>
+      </div>
+      <button onclick="exitTimeMachine()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-[#0d0d0b] hover:opacity-90 transition-opacity shrink-0">
+        <i class="fa-solid fa-rotate-right mr-1"></i>Back to Current List
+      </button>
+    </div>
+
+    <!-- LIST VIEW (Main / Extended / Legacy) -->
+    <section id="view-list" class="space-y-4">
+      <div class="bg-gd-card border border-gd-border rounded-2xl p-3 flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-500 text-sm"></i>
+          <input id="search-input" type="text" oninput="handleSearch(this.value)" placeholder="Search by level name, creator, verifier, or ID..." class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-stone-500 focus:outline-none focus:border-gd-accent" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-stone-400 bg-[#0d0d0b] border border-gd-border px-3 py-2 rounded-xl whitespace-nowrap">
+            Showing <strong id="list-showing-count" class="text-yellow-300">0</strong> challenges
+          </span>
+          <select id="sort-select" onchange="renderListView()" class="bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-xs text-stone-200 focus:outline-none focus:border-gd-accent">
+            <option value="rank-asc">Rank: Highest first</option>
+            <option value="rank-desc">Rank: Lowest first</option>
+            <option value="points-desc">Points: Highest first</option>
+            <option value="name-asc">Name: A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left List -->
+        <div class="lg:col-span-4 bg-gd-card border border-gd-border rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-gd-border flex items-center justify-between">
+            <h2 id="list-panel-title" class="text-xs font-extrabold uppercase tracking-wider text-yellow-400">Main List (1-25)</h2>
+            <span class="text-[11px] text-stone-500">Click to inspect</span>
+          </div>
+          <div id="levels-sidebar" class="divide-y divide-gd-border/60 max-h-[68vh] overflow-y-auto"></div>
+        </div>
+
+        <!-- Right Details -->
+        <div id="level-detail" class="lg:col-span-8 bg-gd-card border border-gd-border rounded-2xl overflow-hidden min-h-[280px]"></div>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD VIEW -->
+    <section id="view-leaderboard" class="hidden space-y-4">
+      <div class="bg-gd-card border border-gd-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-trophy text-yellow-400"></i> Player Leaderboard
+          </h2>
+          <p class="text-xs text-stone-400 mt-0.5">Click any player to view their completed levels and bonus point awards.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="bg-[#0d0d0b] border border-gd-border px-3 py-1.5 rounded-xl text-stone-300">Players: <strong id="lb-player-count" class="text-yellow-300">0</strong></span>
+          <span class="bg-[#0d0d0b] border border-gd-border px-3 py-1.5 rounded-xl text-stone-300">Records: <strong id="lb-record-count" class="text-yellow-300">0</strong></span>
+        </div>
+      </div>
+      <div id="leaderboard-list" class="bg-gd-card border border-gd-border rounded-2xl divide-y divide-gd-border/60 overflow-hidden"></div>
+    </section>
+
+    <!-- OLD STUFF VIEW -->
+    <section id="view-old" class="hidden space-y-4">
+      <div class="bg-gd-card border border-gd-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-box-archive text-yellow-400"></i> Old Stuff Archive
+          </h2>
+          <p class="text-xs text-stone-400 mt-0.5">Historical notes, old list updates, and archived memories.</p>
+        </div>
+        <button onclick="openAdminGate()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d0d0b] border border-gd-border hover:border-yellow-400/50 text-yellow-200 transition-colors shrink-0">
+          <i class="fa-solid fa-pen-to-square mr-1"></i>Manage Old Stuff
+        </button>
+      </div>
+      <div id="old-stuff-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ADMIN PANEL VIEW -->
+    <section id="view-admin" class="hidden space-y-5">
+      <div class="bg-gd-card border border-gd-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-yellow-400/15 border border-yellow-400/40 text-yellow-300 flex items-center justify-center">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Admin Panel</h2>
+            <p class="text-[11px] text-stone-400">Manage challenges, custom points, records, bonus awards, old stuff, and Time Machine snapshots.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="exportArchiveJson()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d0d0b] border border-gd-border hover:border-yellow-400/50 text-stone-200 transition-colors">
+            <i class="fa-solid fa-download mr-1"></i>Export JSON
+          </button>
+          <label class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#0d0d0b] border border-gd-border hover:border-yellow-400/50 text-stone-200 transition-colors cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i>Import JSON
+            <input type="file" accept="application/json" onchange="importArchiveJson(event)" class="hidden" />
+          </label>
+          <button onclick="lockAdmin()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 transition-colors">
+            <i class="fa-solid fa-lock mr-1"></i>Lock
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Add / Edit Challenge Form -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gd-border pb-3">
+              <h3 id="admin-form-title" class="text-sm font-bold uppercase tracking-wider text-white"><i class="fa-solid fa-plus text-yellow-400 mr-1.5"></i>Add Challenge</h3>
+              <button type="button" onclick="resetAdminForm()" class="text-[11px] text-stone-400 hover:text-white">Reset</button>
+            </div>
+            <form onsubmit="handleAdminSaveLevel(event)" class="space-y-3">
+              <input type="hidden" id="f-uid" />
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Rank *</label>
+                  <input id="f-rank" type="number" min="1" required placeholder="1" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Custom Points</label>
+                  <input id="f-custom-points" type="number" step="0.01" min="0" placeholder="Auto formula" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Level Name *</label>
+                <input id="f-name" type="text" required placeholder="e.g. jr" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Creator *</label>
+                  <input id="f-creator" type="text" required placeholder="Creator name" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Verifier *</label>
+                  <input id="f-verifier" type="text" required placeholder="Verifier name" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Level ID</label>
+                  <input id="f-id" type="text" placeholder="12345678" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">FPS / CBF</label>
+                  <input id="f-fps" type="text" placeholder="360" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Date Added</label>
+                  <input id="f-date" type="date" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Verification Video URL (YouTube / Medal / Twitch)</label>
+                <input id="f-video" type="url" placeholder="https://youtu.be/... or medal.tv/... or twitch.tv/..." class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Short Tagline</label>
+                <input id="f-tagline" type="text" placeholder="A fast paced challenge..." class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Description</label>
+                <textarea id="f-desc" rows="2" placeholder="Historical notes about this level..." class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-extrabold bg-yellow-400 text-[#0d0d0b] hover:opacity-90 transition-opacity">
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Challenge
+              </button>
+            </form>
+          </div>
+
+          <!-- Add / Manage Records -->
+          <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gd-border pb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-white"><i class="fa-solid fa-medal text-yellow-400 mr-1.5"></i>Add / Manage Records</h3>
+            </div>
+            <form onsubmit="handleAdminAddRecord(event)" class="space-y-3">
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">Select Challenge</label>
+                <select id="rec-level" onchange="renderAdminRecordsList()" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent"></select>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <input id="rec-player" type="text" required placeholder="Player name" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+                <div>
+                  <input id="rec-percent" type="number" min="1" max="100" value="100" required class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <input id="rec-date" type="date" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-gd-accent" />
+                <input id="rec-video" type="url" placeholder="YouTube, Medal, or Twitch URL" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <button type="submit" class="w-full py-2 rounded-xl text-xs font-bold bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-200 transition-colors">
+                <i class="fa-solid fa-plus mr-1"></i>Add Record
+              </button>
+            </form>
+            <div id="admin-records-list" class="divide-y divide-gd-border/60 border border-gd-border rounded-xl overflow-hidden bg-[#0d0d0b]"></div>
+          </div>
+
+          <!-- Old Stuff Manager -->
+          <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gd-border pb-3">
+              <h3 id="old-form-title" class="text-sm font-bold uppercase tracking-wider text-white"><i class="fa-solid fa-box-archive text-yellow-400 mr-1.5"></i>Add Old Stuff Entry</h3>
+              <button type="button" onclick="resetOldStuffForm()" class="text-[11px] text-stone-400 hover:text-white">Reset</button>
+            </div>
+            <form onsubmit="handleAdminSaveOldStuff(event)" class="space-y-3">
+              <input type="hidden" id="old-edit-idx" value="-1" />
+              <input id="old-title" type="text" required placeholder="Title" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              <input id="old-date" type="date" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-gd-accent" />
+              <textarea id="old-body" rows="2" required placeholder="Content / notes..." class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent"></textarea>
+              <button id="old-submit-btn" type="submit" class="w-full py-2 rounded-xl text-xs font-bold bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/50 text-yellow-200 transition-colors">
+                <i class="fa-solid fa-plus mr-1"></i>Add to Old Stuff
+              </button>
+            </form>
+            <div id="admin-old-stuff-list" class="divide-y divide-gd-border/60 border border-gd-border rounded-xl overflow-hidden bg-[#0d0d0b]"></div>
+          </div>
+        </div>
+
+        <!-- Right Admin Column -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Archived Challenges List -->
+          <div class="bg-gd-card border border-gd-border rounded-2xl overflow-hidden">
+            <div class="px-5 py-3 border-b border-gd-border flex items-center justify-between">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-white">Archived Challenges</h3>
+              <span id="admin-level-count" class="text-xs font-mono text-yellow-300">0</span>
+            </div>
+            <div id="admin-levels-list" class="divide-y divide-gd-border/60 max-h-[380px] overflow-y-auto"></div>
+          </div>
+
+          <!-- Give / Adjust Player Points (Separate Entries) -->
+          <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gd-border pb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-white"><i class="fa-solid fa-star text-yellow-400 mr-1.5"></i>Give / Adjust Player Points</h3>
+              <span class="text-[11px] text-stone-500">Each award is separate</span>
+            </div>
+            <form onsubmit="handleAdminBonusPoints(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-4">
+                <input id="bp-player" type="text" required placeholder="Player name" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="sm:col-span-2">
+                <input id="bp-points" type="number" step="0.01" required placeholder="+/- pts" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="sm:col-span-4">
+                <input id="bp-reason" type="text" placeholder="Reason (optional)" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-[#0d0d0b] hover:opacity-90 transition-opacity">Apply</button>
+              </div>
+            </form>
+            <div id="admin-bonus-points-list" class="divide-y divide-gd-border/60 border border-gd-border rounded-xl overflow-hidden bg-[#0d0d0b]"></div>
+          </div>
+
+          <!-- Time Machine Snapshots -->
+          <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-gd-border pb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-white"><i class="fa-solid fa-clock-rotate-left text-amber-400 mr-1.5"></i>Time Machine Snapshots</h3>
+              <span class="text-[11px] text-stone-500">Save current list as a date</span>
+            </div>
+            <form onsubmit="handleAdminSaveSnapshot(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <input type="hidden" id="tm-edit-id" />
+              <div class="sm:col-span-4">
+                <input id="tm-date" type="date" required class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="sm:col-span-5">
+                <input id="tm-label" type="text" placeholder="Label (optional, e.g. Pre-Update)" class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+              </div>
+              <div class="sm:col-span-3 flex gap-1.5">
+                <button id="tm-submit-btn" type="submit" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 transition-colors">
+                  <i class="fa-solid fa-camera mr-1"></i>Save Date
+                </button>
+                <button id="tm-cancel-btn" type="button" onclick="cancelEditSnapshot()" class="hidden px-2.5 py-2 rounded-xl text-xs font-bold bg-[#0d0d0b] border border-gd-border text-stone-400 hover:text-white transition-colors" title="Cancel edit">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </form>
+            <label id="tm-overwrite-wrap" class="hidden flex items-center gap-2 text-xs text-stone-400 cursor-pointer">
+              <input id="tm-overwrite-levels" type="checkbox" class="rounded border-gd-border bg-[#0d0d0b] text-amber-400 focus:ring-amber-400" />
+              <span>Also overwrite this snapshot's levels &amp; bonus points with the current live list</span>
+            </label>
+            <div id="admin-snapshots-list" class="divide-y divide-gd-border/60 border border-gd-border rounded-xl overflow-hidden bg-[#0d0d0b]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Time Machine Modal -->
+  <div id="time-machine-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="closeTimeMachineModal()">
+    <div onclick="event.stopPropagation()" class="w-full max-w-md bg-gd-card border border-gd-border rounded-2xl p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gd-border pb-3">
+        <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-400"></i> Time Machine</h3>
+        <button type="button" onclick="closeTimeMachineModal()" class="text-stone-400 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-stone-400">Choose a saved date to view the list and leaderboard as they looked back then.</p>
+      <button onclick="exitTimeMachine(); closeTimeMachineModal();" id="tm-current-btn" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold border transition-colors flex items-center justify-between bg-yellow-400/15 border-yellow-400/50 text-yellow-200">
+        <span><i class="fa-solid fa-bolt mr-2 text-yellow-400"></i>Current Live List</span>
+        <span id="tm-current-badge" class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200">Active</span>
+      </button>
+      <div id="tm-modal-list" class="overflow-y-auto divide-y divide-gd-border/60 border border-gd-border rounded-xl bg-[#0d0d0b] flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Edit Snapshot Levels Modal -->
+  <div id="snap-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="closeSnapEditModal()">
+    <div onclick="event.stopPropagation()" class="w-full max-w-2xl bg-gd-card border border-gd-border rounded-2xl p-6 shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gd-border pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Old List
+          </h3>
+          <p id="snap-edit-subtitle" class="text-[11px] text-stone-400 mt-0.5 font-mono"></p>
+        </div>
+        <button type="button" onclick="closeSnapEditModal()" class="text-stone-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Import JSON into this snapshot -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0d0d0b] border border-gd-border rounded-xl p-3">
+        <span class="text-xs text-stone-300">Replace this snapshot's levels using a JSON backup:</span>
+        <label class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 transition-colors cursor-pointer">
+          <i class="fa-solid fa-upload mr-1"></i>Import JSON into Old List
+          <input type="file" accept="application/json" onchange="importJsonIntoSnapshot(event)" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Add a level directly to this snapshot -->
+      <form onsubmit="handleAddLevelToSnapshot(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input id="snap-lvl-rank" type="number" min="1" required placeholder="#" class="sm:col-span-2 bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gd-accent" />
+        <input id="snap-lvl-name" type="text" required placeholder="Level name" class="sm:col-span-4 bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gd-accent" />
+        <input id="snap-lvl-creator" type="text" required placeholder="Creator" class="sm:col-span-4 bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-gd-accent" />
+        <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-[#0d0d0b] hover:opacity-90 transition-opacity">Add</button>
+      </form>
+
+      <!-- Existing levels in this snapshot -->
+      <div id="snap-edit-levels-list" class="overflow-y-auto divide-y divide-gd-border/60 border border-gd-border rounded-xl bg-[#0d0d0b] flex-1 min-h-[160px]"></div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeSnapEditModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0d0d0b] border border-gd-border text-stone-200 hover:border-yellow-400/50 transition-colors">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Password Modal -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="closeAdminModal()">
+    <div onclick="event.stopPropagation()" class="w-full max-w-sm bg-gd-card border border-gd-border rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-lock text-yellow-400"></i> Admin Login</h3>
+        <button type="button" onclick="closeAdminModal()" class="text-stone-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <input id="admin-pass-input" type="password" placeholder="Enter admin password" required class="w-full bg-[#0d0d0b] border border-gd-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gd-accent" />
+        <p id="admin-pass-error" class="hidden text-xs text-rose-400">Incorrect password.</p>
+        <button type="submit" class="w-full py-2 rounded-xl text-sm font-bold bg-yellow-400 text-[#0d0d0b] hover:opacity-90 transition-opacity">Unlock Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Footer -->
+  <footer class="border-t border-gd-border py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-500">
+      <span>ducty challenge list archive &mdash; Fan-made historical preservation tool.</span>
+      <span>Not affiliated with RobTop Games. Synced with Supabase when configured.</span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'gd_challenge_archive_v2';
+    const OLD_STUFF_KEY = 'gd_old_stuff_v1';
+    const BONUS_POINTS_KEY = 'gd_bonus_points_v1';
+    const SNAPSHOTS_KEY = 'gd_time_machine_snapshots_v1';
+    const ARCHIVE_ROW_ID = 'ducty-main';
+
+    // Paste your Supabase Publishable / anon key into anonKey below
+    const SUPABASE_CONFIG = {
+      url: "https://gahenpzpidfyqafxfahd.supabase.co",
+      anonKey: ""
+    };
+
+    const ADMIN_PASSWORD = 'ducty';
+
+    let levels = [];
+    let oldStuff = [];
+    let bonusPoints = []; // Array of { id, player, points, reason, date }
+    let snapshots = [];   // Array of { id, date, label, levels, bonusPoints }
+    let activeSnapshotId = null;
+    let editingSnapshotId = null;
+    let editingSnapLevelUid = null;
+    let activeTab = 'main';
+    let selectedUid = null;
+    let searchQuery = '';
+    let expandedPlayers = new Set();
+    let isAdminUnlocked = false;
+    let isApplyingRemote = false;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeVideoUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (/^(?:www\.)?(?:youtube\.com|youtu\.be|medal\.tv|clips\.twitch\.tv|(?:www\.|m\.|clips\.)?twitch\.tv)\//i.test(trimmed)) {
+        return `https://${trimmed}`;
+      }
+      return trimmed;
+    }
+
+    function isSafeHttpUrl(url) {
+      try {
+        const u = new URL(normalizeVideoUrl(url));
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function getVideoPlatformMeta(url) {
+      const normalized = normalizeVideoUrl(url);
+      if (!isSafeHttpUrl(normalized)) return { label: 'Video', icon: 'fa-play' };
+      try {
+        const u = new URL(normalized);
+        const host = u.hostname.toLowerCase();
+        if (host.includes('medal.tv')) return { label: 'Medal', icon: 'fa-medal' };
+        if (host.includes('twitch.tv')) return { label: 'Twitch', icon: 'fa-brands fa-twitch' };
+        if (host.includes('youtu.be') || host.includes('youtube.com')) return { label: 'YouTube', icon: 'fa-brands fa-youtube' };
+        return { label: 'Video', icon: 'fa-play' };
+      } catch (_) {
+        return { label: 'Video', icon: 'fa-play' };
+      }
+    }
+
+    function getVideoEmbedUrl(rawUrl) {
+      const normalized = normalizeVideoUrl(rawUrl);
+      if (!isSafeHttpUrl(normalized)) return '';
+      try {
+        const u = new URL(normalized);
+        const host = u.hostname.toLowerCase();
+        const parentHost = (window.location.hostname || 'localhost').replace(/[^a-zA-Z0-9.-]/g, '');
+
+        // YouTube
+        if (host.includes('youtu.be')) {
+          const id = u.pathname.slice(1).split(/[?&/]/)[0];
+          return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : '';
+        }
+        if (host.includes('youtube.com')) {
+          let id = u.searchParams.get('v') || '';
+          if (!id && u.pathname.includes('/embed/')) id = u.pathname.split('/embed/')[1] || '';
+          if (!id && u.pathname.includes('/shorts/')) id = u.pathname.split('/shorts/')[1] || '';
+          id = id.split(/[?&/]/)[0];
+          return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : '';
+        }
+
+        // Medal.tv
+        if (host.includes('medal.tv')) {
+          if (u.pathname.includes('/clip/')) {
+            const clipId = u.pathname.split('/clip/')[1]?.split(/[/?#]/)[0];
+            return clipId ? `https://medal.tv/clip/${encodeURIComponent(clipId)}` : '';
+          }
+          const parts = u.pathname.split('/').filter(Boolean);
+          const clipIdx = parts.findIndex(p => p === 'clips' || p === 'clip');
+          const clipId = clipIdx >= 0 ? parts[clipIdx + 1] : parts[parts.length - 1];
+          if (clipId && /^[A-Za-z0-9_-]+$/.test(clipId)) {
+            return `https://medal.tv/clip/${encodeURIComponent(clipId)}`;
+          }
+          return '';
+        }
+
+        // Twitch clips & VODs
+        if (host.includes('clips.twitch.tv')) {
+          const slug = u.pathname.split('/').filter(Boolean)[0];
+          return slug ? `https://clips.twitch.tv/embed?clip=${encodeURIComponent(slug)}&parent=${encodeURIComponent(parentHost)}` : '';
+        }
+        if (host.includes('twitch.tv')) {
+          const parts = u.pathname.split('/').filter(Boolean);
+          const clipIdx = parts.findIndex(p => p === 'clip');
+          if (clipIdx >= 0 && parts[clipIdx + 1]) {
+            return `https://clips.twitch.tv/embed?clip=${encodeURIComponent(parts[clipIdx + 1])}&parent=${encodeURIComponent(parentHost)}`;
+          }
+          const vidIdx = parts.findIndex(p => p === 'videos');
+          if (vidIdx >= 0 && parts[vidIdx + 1]) {
+            return `https://player.twitch.tv/?video=${encodeURIComponent(parts[vidIdx + 1])}&parent=${encodeURIComponent(parentHost)}`;
+          }
+          if (parts[0]) {
+            return `https://player.twitch.tv/?channel=${encodeURIComponent(parts[0])}&parent=${encodeURIComponent(parentHost)}`;
+          }
+        }
+        return '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-gd-card/95 border-yellow-400/40 text-yellow-100'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-rose-400',
+        info: 'fa-circle-info text-yellow-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-opacity ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function updateLiveDate() {
+      const el = document.getElementById('live-date-text');
+      if (el) {
+        const now = new Date();
+        el.textContent = now.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+      setTimeout(updateLiveDate, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        levels = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(levels)) levels = [];
+      } catch (_) { levels = []; }
+      try {
+        const rawOld = localStorage.getItem(OLD_STUFF_KEY);
+        oldStuff = rawOld ? JSON.parse(rawOld) : [];
+        if (!Array.isArray(oldStuff)) oldStuff = [];
+      } catch (_) { oldStuff = []; }
+      try {
+        const rawBonus = localStorage.getItem(BONUS_POINTS_KEY);
+        const parsedBonus = rawBonus ? JSON.parse(rawBonus) : [];
+        if (Array.isArray(parsedBonus)) {
+          bonusPoints = parsedBonus;
+        } else if (parsedBonus && typeof parsedBonus === 'object') {
+          bonusPoints = Object.entries(parsedBonus).map(([player, info], idx) => ({
+            id: `bp_legacy_${idx}_${Date.now()}`,
+            player,
+            points: Number(info?.points) || 0,
+            reason: info?.reason || 'Admin award',
+            date: info?.updatedAt || new Date().toISOString().slice(0, 10)
+          }));
+        } else {
+          bonusPoints = [];
+        }
+      } catch (_) { bonusPoints = []; }
+      try {
+        const rawSnaps = localStorage.getItem(SNAPSHOTS_KEY);
+        snapshots = rawSnaps ? JSON.parse(rawSnaps) : [];
+        if (!Array.isArray(snapshots)) snapshots = [];
+      } catch (_) { snapshots = []; }
+    }
+
+    function saveLevels() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(levels)); } catch (_) {}
+      syncToCloud();
+    }
+
+    function saveOldStuff() {
+      try { localStorage.setItem(OLD_STUFF_KEY, JSON.stringify(oldStuff)); } catch (_) {}
+      syncToCloud();
+    }
+
+    function saveBonusPoints() {
+      try { localStorage.setItem(BONUS_POINTS_KEY, JSON.stringify(bonusPoints)); } catch (_) {}
+      syncToCloud();
+    }
+
+    function saveSnapshots() {
+      try { localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots)); } catch (_) {}
+      syncToCloud();
+    }
+
+    function setCloudBadge(text, state = 'neutral') {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      const styles = {
+        ok: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+        error: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
+        warn: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
+        neutral: 'border-gd-border bg-gd-card text-stone-400'
+      };
+      badge.className = `text-[11px] font-mono px-2.5 py-1 rounded-full border transition-colors ${styles[state] || styles.neutral}`;
+      badge.innerHTML = `<i class="fa-solid ${state === 'ok' ? 'fa-cloud' : state === 'error' ? 'fa-triangle-exclamation' : 'fa-cloud'} mr-1"></i>${escapeHtml(text)}`;
+    }
+
+    function isCloudConfigured() {
+      return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey && SUPABASE_CONFIG.anonKey.trim().length > 10);
+    }
+
+    async function syncToCloud() {
+      if (isApplyingRemote) return;
+      if (!isCloudConfigured()) {
+        setCloudBadge('Cloud: local only', 'warn');
+        return;
+      }
+      try {
+        const endpoint = `${SUPABASE_CONFIG.url.replace(/\/+$/, '')}/rest/v1/archive_state`;
+        const payload = {
+          id: ARCHIVE_ROW_ID,
+          levels,
+          old_stuff: oldStuff,
+          bonus_points: bonusPoints,
+          snapshots,
+          updated_at: new Date().toISOString()
+        };
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        };
+        let res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload) });
+        if (!res.ok && res.status === 400) {
+          delete payload.snapshots;
+          res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload) });
+        }
+        if (!res.ok && res.status === 400) {
+          delete payload.bonus_points;
+          res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload) });
+        }
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 60)}`);
+        }
+        setCloudBadge('Cloud: synced', 'ok');
+      } catch (err) {
+        setCloudBadge(`Cloud: ${err.message}`, 'error');
+        showToast(`Cloud sync failed (${err.message})`, 'error');
+      }
+    }
+
+    async function pullCloudState(manual = false) {
+      if (!isCloudConfigured()) {
+        setCloudBadge('Cloud: no anonKey', 'warn');
+        if (manual) showToast('Add SUPABASE_CONFIG.anonKey in index.html to enable cloud sync.', 'info');
+        return;
+      }
+      try {
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+        const headers = {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+        };
+        let res = await fetch(`${base}/rest/v1/archive_state?id=eq.${encodeURIComponent(ARCHIVE_ROW_ID)}&select=levels,old_stuff,bonus_points,snapshots`, { headers });
+        if (!res.ok && res.status === 400) {
+          res = await fetch(`${base}/rest/v1/archive_state?id=eq.${encodeURIComponent(ARCHIVE_ROW_ID)}&select=levels,old_stuff,bonus_points`, { headers });
+        }
+        if (!res.ok && res.status === 400) {
+          res = await fetch(`${base}/rest/v1/archive_state?id=eq.${encodeURIComponent(ARCHIVE_ROW_ID)}&select=levels,old_stuff`, { headers });
+        }
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 80)}`);
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !rows.length) {
+          setCloudBadge('Cloud: empty row', 'warn');
+          return;
+        }
+        const row = rows[0];
+        isApplyingRemote = true;
+        if (Array.isArray(row.levels)) {
+          levels = row.levels;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(levels)); } catch (_) {}
+        }
+        if (Array.isArray(row.old_stuff)) {
+          oldStuff = row.old_stuff;
+          try { localStorage.setItem(OLD_STUFF_KEY, JSON.stringify(oldStuff)); } catch (_) {}
+        }
+        if (row.bonus_points) {
+          if (Array.isArray(row.bonus_points)) {
+            bonusPoints = row.bonus_points;
+          } else if (typeof row.bonus_points === 'object') {
+            bonusPoints = Object.entries(row.bonus_points).map(([player, info], idx) => ({
+              id: `bp_cloud_${idx}_${Date.now()}`,
+              player,
+              points: Number(info?.points) || 0,
+              reason: info?.reason || 'Admin award',
+              date: info?.updatedAt || new Date().toISOString().slice(0, 10)
+            }));
+          }
+          try { localStorage.setItem(BONUS_POINTS_KEY, JSON.stringify(bonusPoints)); } catch (_) {}
+        }
+        if (Array.isArray(row.snapshots)) {
+          snapshots = row.snapshots;
+          try { localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots)); } catch (_) {}
+        }
+        isApplyingRemote = false;
+        setCloudBadge('Cloud: synced', 'ok');
+        if (manual) showToast('Synced with Supabase!', 'success');
+        renderCurrentView();
+      } catch (err) {
+        isApplyingRemote = false;
+        setCloudBadge(`Cloud: ${err.message}`, 'error');
+        showToast(`Cloud pull failed (${err.message})`, 'error');
+      }
+    }
+
+    function getDisplayLevels() {
+      if (activeSnapshotId) {
+        const snap = snapshots.find(s => s.id === activeSnapshotId);
+        if (snap && Array.isArray(snap.levels)) return snap.levels;
+      }
+      return levels;
+    }
+
+    function getDisplayBonusPoints() {
+      if (activeSnapshotId) {
+        const snap = snapshots.find(s => s.id === activeSnapshotId);
+        if (snap && Array.isArray(snap.bonusPoints)) return snap.bonusPoints;
+      }
+      return bonusPoints;
+    }
+
+    function getLevelCategory(lvl) {
+      const r = Number(lvl.rank) || 999;
+      if (r <= 25) return 'main';
+      if (r <= 50) return 'extended';
+      return 'legacy';
+    }
+
+    function calculatePoints(lvl) {
+      if (lvl.customPoints !== undefined && lvl.customPoints !== null && lvl.customPoints !== '') {
+        const custom = Number(lvl.customPoints);
+        if (!Number.isNaN(custom)) return Math.round(custom * 100) / 100;
+      }
+      const r = Number(lvl.rank) || 999;
+      if (r > 50) return 0;
+      const pts = 500 * Math.pow(0.975, r - 1);
+      return Math.round(pts);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['main', 'extended', 'legacy', 'leaderboard', 'old', 'admin'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + (t === 'admin' ? ' px-2.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5' : ' px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5');
+      });
+      document.getElementById('view-list').classList.toggle('hidden', !['main', 'extended', 'legacy'].includes(tab));
+      document.getElementById('view-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
+      document.getElementById('view-old').classList.toggle('hidden', tab !== 'old');
+      document.getElementById('view-admin').classList.toggle('hidden', tab !== 'admin');
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      updateTimeMachineBanner();
+      if (['main', 'extended', 'legacy'].includes(activeTab)) renderListView();
+      else if (activeTab === 'leaderboard') renderLeaderboard();
+      else if (activeTab === 'old') renderOldStuff();
+      else if (activeTab === 'admin') renderAdminPanel();
+    }
+
+    function handleSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      renderListView();
+    }
+
+    function renderListView() {
+      const tabMeta = {
+        main: { title: 'Main List (1-25)' },
+        extended: { title: 'Extended List (26-50)' },
+        legacy: { title: 'Legacy List (50+)' }
+      };
+      const meta = tabMeta[activeTab] || tabMeta.main;
+      document.getElementById('list-panel-title').textContent = meta.title;
+
+      const sourceLevels = getDisplayLevels();
+      let filtered = sourceLevels.filter(lvl => getLevelCategory(lvl) === activeTab);
+      if (searchQuery) {
+        filtered = filtered.filter(l =>
+          (l.name || '').toLowerCase().includes(searchQuery) ||
+          (l.creator || '').toLowerCase().includes(searchQuery) ||
+          (l.verifier || '').toLowerCase().includes(searchQuery) ||
+          String(l.id || '').toLowerCase().includes(searchQuery)
+        );
+      }
+
+      const sortVal = document.getElementById('sort-select')?.value || 'rank-asc';
+      filtered.sort((a, b) => {
+        if (sortVal === 'rank-desc') return (Number(b.rank) || 0) - (Number(a.rank) || 0);
+        if (sortVal === 'points-desc') return calculatePoints(b) - calculatePoints(a);
+        if (sortVal === 'name-asc') return (a.name || '').localeCompare(b.name || '');
+        return (Number(a.rank) || 0) - (Number(b.rank) || 0);
+      });
+
+      document.getElementById('list-showing-count').textContent = filtered.length;
+      const mobilePill = document.getElementById('mobile-count-pill');
+      if (mobilePill) mobilePill.textContent = filtered.length;
+
+      const sidebar = document.getElementById('levels-sidebar');
+      if (!filtered.length) {
+        sidebar.innerHTML = `<div class="p-8 text-center text-xs text-stone-500">No levels on the ${escapeHtml(meta.title)} yet.</div>`;
+        document.getElementById('level-detail').innerHTML = `
+          <div class="p-16 text-center text-stone-500 space-y-2">
+            <i class="fa-solid fa-layer-group text-3xl text-yellow-400/40"></i>
+            <p class="text-sm font-semibold">No levels on the ${escapeHtml(meta.title)} yet.</p>
+          </div>`;
+        return;
+      }
+
+      if (!selectedUid || !filtered.some(l => l.uid === selectedUid)) {
+        selectedUid = filtered[0].uid;
+      }
+
+      sidebar.innerHTML = filtered.map(lvl => {
+        const isSelected = lvl.uid === selectedUid;
+        const pts = calculatePoints(lvl);
+        return `
+          <button onclick="selectLevel('${escapeHtml(lvl.uid)}')" class="w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${isSelected ? 'bg-yellow-400/12 border-l-2 border-yellow-400' : 'hover:bg-gd-cardHover/60 border-l-2 border-transparent'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 ${isSelected ? 'bg-yellow-400 text-[#0d0d0b]' : 'bg-[#0d0d0b] border border-gd-border text-yellow-300'}">#${escapeHtml(lvl.rank)}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">${escapeHtml(lvl.name)}</div>
+                <div class="text-[11px] text-stone-400 truncate">by ${escapeHtml(lvl.creator)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-extrabold text-yellow-300">${pts} pts</div>
+              <div class="text-[10px] text-stone-500">${(lvl.records || []).length} victors</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      const active = filtered.find(l => l.uid === selectedUid) || filtered[0];
+      renderLevelDetail(active);
+    }
+
+    function selectLevel(uid) {
+      selectedUid = uid;
+      renderListView();
+    }
+
+    function renderLevelDetail(lvl) {
+      const detail = document.getElementById('level-detail');
+      const normalizedVideo = normalizeVideoUrl(lvl.video);
+      const embed = getVideoEmbedUrl(normalizedVideo);
+      const videoMeta = getVideoPlatformMeta(normalizedVideo);
+      const pts = calculatePoints(lvl);
+      const catLabel = getLevelCategory(lvl) === 'main' ? 'MAIN (1-25)' : getLevelCategory(lvl) === 'extended' ? 'EXTENDED (26-50)' : 'LEGACY (50+)';
+      const records = lvl.records || [];
+
+      detail.innerHTML = `
+        ${embed ? `
+          <div class="aspect-video w-full bg-black">
+            <iframe src="${escapeHtml(embed)}" class="w-full h-full" allowfullscreen allow="autoplay; fullscreen" loading="lazy"></iframe>
+          </div>` : (isSafeHttpUrl(normalizedVideo) ? `
+          <div class="px-6 pt-5">
+            <a href="${escapeHtml(normalizedVideo)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0d0d0b] border border-gd-border hover:border-yellow-400/60 text-xs font-bold text-yellow-300">
+              <i class="${escapeHtml(videoMeta.icon)}"></i>
+              <span>Watch Verification on ${escapeHtml(videoMeta.label)}</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          </div>` : '')}
+        <div class="p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 text-[11px] font-black">#${escapeHtml(lvl.rank)}</span>
+                <span class="px-2 py-0.5 rounded bg-[#0d0d0b] border border-gd-border text-stone-300 text-[10px] font-bold">${catLabel}</span>
+                ${lvl.tagline ? `<span class="text-xs text-stone-400">${escapeHtml(lvl.tagline)}</span>` : ''}
+              </div>
+              <h2 class="text-2xl font-black text-white">${escapeHtml(lvl.name)}</h2>
+              <p class="text-xs text-stone-400">Created by <strong class="text-stone-200">${escapeHtml(lvl.creator)}</strong> &bull; Verified by <strong class="text-stone-200">${escapeHtml(lvl.verifier)}</strong></p>
+            </div>
+            <div class="text-left sm:text-right shrink-0">
+              <div class="text-[10px] uppercase tracking-wider text-stone-500 font-bold">Points</div>
+              <div class="text-2xl font-black text-yellow-400">${pts}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-[#0d0d0b] border border-gd-border rounded-xl p-3">
+              <div class="text-[10px] uppercase text-stone-500 font-bold">Level ID</div>
+              <div class="text-sm font-mono font-bold text-white mt-0.5">${escapeHtml(lvl.id || 'N/A')}</div>
+            </div>
+            <div class="bg-[#0d0d0b] border border-gd-border rounded-xl p-3">
+              <div class="text-[10px] uppercase text-stone-500 font-bold">FPS / CBF</div>
+              <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(lvl.fps || '360')}</div>
+            </div>
+            <div class="bg-[#0d0d0b] border border-gd-border rounded-xl p-3">
+              <div class="text-[10px] uppercase text-stone-500 font-bold">Date Added</div>
+              <div class="text-sm font-mono font-bold text-white mt-0.5">${escapeHtml(lvl.dateAdded || '—')}</div>
+            </div>
+            <div class="bg-[#0d0d0b] border border-gd-border rounded-xl p-3">
+              <div class="text-[10px] uppercase text-stone-500 font-bold">Victors</div>
+              <div class="text-sm font-bold text-yellow-300 mt-0.5">${records.length}</div>
+            </div>
+          </div>
+
+          ${lvl.description ? `<div class="bg-[#0d0d0b] border border-gd-border rounded-xl p-4 text-xs text-stone-300 leading-relaxed">${escapeHtml(lvl.description)}</div>` : ''}
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-400">Records</h3>
+            ${records.length ? `
+              <div class="divide-y divide-gd-border/60 border border-gd-border rounded-xl overflow-hidden bg-[#0d0d0b]">
+                ${records.map((r, idx) => {
+                  const recUrl = normalizeVideoUrl(r.video);
+                  const recMeta = getVideoPlatformMeta(recUrl);
+                  return `
+                  <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-bold text-white truncate">${escapeHtml(r.player)}</span>
+                      <span class="text-yellow-300 font-mono font-bold">${escapeHtml(r.percent)}%</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="text-stone-500 font-mono">${escapeHtml(r.date || '')}</span>
+                      ${isSafeHttpUrl(recUrl) ? `<a href="${escapeHtml(recUrl)}" target="_blank" rel="noopener noreferrer" class="text-yellow-400 hover:underline font-semibold inline-flex items-center gap-1"><i class="${escapeHtml(recMeta.icon)}"></i>${escapeHtml(recMeta.label)}</a>` : ''}
+                      ${isAdminUnlocked && !activeSnapshotId ? `<button onclick="deleteRecord('${escapeHtml(lvl.uid)}', ${idx})" class="text-rose-400 hover:text-rose-300" title="Delete record"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>` : `<div class="p-4 text-xs text-stone-500 bg-[#0d0d0b] border border-gd-border rounded-xl">No records submitted yet.</div>`}
+          </div>
+        </div>`;
+    }
+
+    function renderLeaderboard() {
+      const listEl = document.getElementById('leaderboard-list');
+      const map = new Map();
+      let totalRecords = 0;
+      const sourceLevels = getDisplayLevels();
+      const sourceBonusPoints = getDisplayBonusPoints();
+
+      sourceLevels.forEach(lvl => {
+        const pts = calculatePoints(lvl);
+        if (pts <= 0) return;
+        (lvl.records || []).forEach(r => {
+          totalRecords++;
+          const key = (r.player || '').trim();
+          if (!key) return;
+          if (!map.has(key)) map.set(key, { name: key, points: 0, completions: [], bonuses: [] });
+          const entry = map.get(key);
+          entry.points += pts;
+          entry.completions.push({ level: lvl.name, rank: lvl.rank, percent: r.percent, points: pts });
+        });
+      });
+
+      (Array.isArray(sourceBonusPoints) ? sourceBonusPoints : []).forEach(info => {
+        const key = (info?.player || '').trim();
+        const pts = Number(info?.points) || 0;
+        if (!key || pts === 0) return;
+        if (!map.has(key)) map.set(key, { name: key, points: 0, completions: [], bonuses: [] });
+        const entry = map.get(key);
+        entry.points += pts;
+        entry.bonuses.push({ points: pts, reason: info.reason || 'Admin award', date: info.date || '' });
+      });
+
+      const players = Array.from(map.values()).sort((a, b) => b.points - a.points);
+      document.getElementById('lb-player-count').textContent = players.length;
+      document.getElementById('lb-record-count').textContent = totalRecords;
+
+      if (!players.length) {
+        listEl.innerHTML = `<div class="p-10 text-center text-xs text-stone-500">No players on the leaderboard yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = players.map((p, i) => {
+        const isOpen = expandedPlayers.has(p.name);
+        const totalPts = Math.round(p.points * 100) / 100;
+        return `
+          <div>
+            <button onclick="togglePlayerExpand('${escapeHtml(p.name)}')" class="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-gd-cardHover/50 transition-colors text-left">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-xl font-black text-xs flex items-center justify-center ${i === 0 ? 'bg-yellow-400 text-[#0d0d0b]' : 'bg-[#0d0d0b] border border-gd-border text-stone-300'}">#${i + 1}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-white truncate">${escapeHtml(p.name)}</div>
+                  <div class="text-[11px] text-stone-500">${p.completions.length} completions${p.bonuses.length ? ` &bull; ${p.bonuses.length} bonus award(s)` : ''}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-black text-yellow-300">${totalPts} pts</span>
+                <i class="fa-solid fa-chevron-${isOpen ? 'up' : 'down'} text-xs text-stone-500"></i>
+              </div>
+            </button>
+            ${isOpen ? `
+              <div class="px-5 pb-4 pt-1 bg-[#0d0d0b]/70 space-y-2 text-xs">
+                ${p.completions.map(c => `
+                  <div class="flex items-center justify-between py-1 border-b border-gd-border/40">
+                    <span class="text-stone-300"><strong class="text-yellow-400">#${escapeHtml(c.rank)}</strong> ${escapeHtml(c.level)} (${escapeHtml(c.percent)}%)</span>
+                    <span class="font-mono text-yellow-200">+${c.points} pts</span>
+                  </div>`).join('')}
+                ${p.bonuses.map(b => `
+                  <div class="flex items-center justify-between py-1 border-b border-gd-border/40">
+                    <span class="text-amber-200"><i class="fa-solid fa-star text-amber-400 mr-1"></i>${escapeHtml(b.reason)} <span class="text-stone-500 font-mono">${escapeHtml(b.date)}</span></span>
+                    <span class="font-mono font-bold ${b.points >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.points >= 0 ? '+' : ''}${b.points} pts</span>
+                  </div>`).join('')}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function togglePlayerExpand(name) {
+      if (expandedPlayers.has(name)) expandedPlayers.delete(name);
+      else expandedPlayers.add(name);
+      renderLeaderboard();
+    }
+
+    function renderOldStuff() {
+      const container = document.getElementById('old-stuff-list');
+      if (!oldStuff.length) {
+        container.innerHTML = `<div class="col-span-full bg-gd-card border border-gd-border rounded-2xl p-10 text-center text-xs text-stone-500">No old stuff entries yet.</div>`;
+        return;
+      }
+      container.innerHTML = oldStuff.map((item, idx) => `
+        <div class="bg-gd-card border border-gd-border rounded-2xl p-5 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">${escapeHtml(item.title)}</h3>
+              <span class="text-[11px] font-mono text-yellow-300/80">${escapeHtml(item.date || '')}</span>
+            </div>
+            ${isAdminUnlocked ? `
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="startEditOldStuff(${idx}); openAdminGate();" class="text-yellow-300 hover:text-yellow-200 text-xs" title="Edit"><i class="fa-regular fa-pen-to-square"></i></button>
+                <button onclick="deleteOldStuff(${idx})" class="text-rose-400 hover:text-rose-300 text-xs" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+              </div>` : ''}
+          </div>
+          <p class="text-xs text-stone-300 leading-relaxed whitespace-pre-wrap">${escapeHtml(item.body)}</p>
+        </div>`).join('');
+    }
+
+    // Time Machine Modal & Logic
+    function openTimeMachineModal() {
+      const listEl = document.getElementById('tm-modal-list');
+      const currentBadge = document.getElementById('tm-current-badge');
+      const currentBtn = document.getElementById('tm-current-btn');
+      const isLive = !activeSnapshotId;
+      if (currentBtn && currentBadge) {
+        currentBtn.className = `w-full px-4 py-2.5 rounded-xl text-sm font-bold border transition-colors flex items-center justify-between ${isLive ? 'bg-yellow-400/15 border-yellow-400/50 text-yellow-200' : 'bg-[#0d0d0b] border-gd-border text-stone-200 hover:bg-gd-cardHover'}`;
+        currentBadge.classList.toggle('hidden', !isLive);
+      }
+      const sorted = [...snapshots].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (!sorted.length) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-stone-500">No saved dates yet. Admins can add snapshots in the Admin Panel.</div>`;
+      } else {
+        listEl.innerHTML = sorted.map(s => {
+          const isActive = s.id === activeSnapshotId;
+          return `
+            <button onclick="selectSnapshot('${escapeHtml(s.id)}')" class="w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors ${isActive ? 'bg-amber-400/15 text-amber-200' : 'hover:bg-gd-cardHover/60 text-stone-200'}">
+              <div class="min-w-0">
+                <div class="text-sm font-bold font-mono">${escapeHtml(s.date)}</div>
+                <div class="text-xs text-stone-400 truncate">${escapeHtml(s.label || 'Saved snapshot')} &bull; ${s.levels?.length || 0} levels</div>
+              </div>
+              ${isActive ? '<span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-amber-400/20 text-amber-200 shrink-0">Active</span>' : '<i class="fa-solid fa-arrow-right text-xs text-stone-500 shrink-0"></i>'}
+            </button>`;
+        }).join('');
+      }
+      document.getElementById('time-machine-modal').classList.remove('hidden');
+    }
+
+    function closeTimeMachineModal() {
+      document.getElementById('time-machine-modal').classList.add('hidden');
+    }
+
+    function updateTimeMachineBanner() {
+      const banner = document.getElementById('time-machine-banner');
+      const labelEl = document.getElementById('tm-banner-label');
+      if (!banner || !labelEl) return;
+      if (!activeSnapshotId) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const snap = snapshots.find(s => s.id === activeSnapshotId);
+      if (!snap) {
+        activeSnapshotId = null;
+        banner.classList.add('hidden');
+        return;
+      }
+      labelEl.textContent = `${snap.date}${snap.label ? ' — ' + snap.label : ''}`;
+      banner.classList.remove('hidden');
+    }
+
+    function selectSnapshot(id) {
+      const snap = snapshots.find(s => s.id === id);
+      if (!snap) return;
+      activeSnapshotId = id;
+      selectedUid = null;
+      updateTimeMachineBanner();
+      closeTimeMachineModal();
+      showToast(`Viewing list from ${snap.date}.`, 'info');
+      if (activeTab === 'leaderboard') renderLeaderboard();
+      else if (['main', 'extended', 'legacy'].includes(activeTab)) renderListView();
+      else switchTab('main');
+    }
+
+    function exitTimeMachine() {
+      activeSnapshotId = null;
+      selectedUid = null;
+      updateTimeMachineBanner();
+      showToast('Back to current live list.', 'success');
+      if (activeTab === 'leaderboard') renderLeaderboard();
+      else if (['main', 'extended', 'legacy'].includes(activeTab)) renderListView();
+    }
+
+    // Admin Auth
+    function openAdminGate() {
+      if (isAdminUnlocked) { switchTab('admin'); return; }
+      document.getElementById('admin-pass-error').classList.add('hidden');
+      document.getElementById('admin-pass-input').value = '';
+      document.getElementById('admin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pass-input').focus(), 50);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const val = document.getElementById('admin-pass-input').value;
+      if (val === ADMIN_PASSWORD) {
+        isAdminUnlocked = true;
+        closeAdminModal();
+        switchTab('admin');
+        showToast('Admin unlocked.', 'success');
+      } else {
+        document.getElementById('admin-pass-error').classList.remove('hidden');
+      }
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      switchTab('main');
+      showToast('Admin locked.', 'info');
+    }
+
+    // Admin CRUD
+    function renderAdminPanel() {
+      const listEl = document.getElementById('admin-levels-list');
+      const countEl = document.getElementById('admin-level-count');
+      const recSelect = document.getElementById('rec-level');
+      const sorted = [...levels].sort((a, b) => (Number(a.rank) || 0) - (Number(b.rank) || 0));
+      countEl.textContent = sorted.length;
+
+      const prevRecVal = recSelect.value;
+      recSelect.innerHTML = sorted.map(l => `<option value="${escapeHtml(l.uid)}">#${escapeHtml(l.rank)} - ${escapeHtml(l.name)}</option>`).join('');
+      if (prevRecVal && sorted.some(l => l.uid === prevRecVal)) recSelect.value = prevRecVal;
+
+      if (!sorted.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-stone-500">No challenges archived yet. Add one using the form on the left.</div>`;
+      } else {
+        listEl.innerHTML = sorted.map(l => `
+          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs hover:bg-gd-cardHover/40">
+            <div class="min-w-0">
+              <span class="font-mono font-bold text-yellow-400 mr-2">#${escapeHtml(l.rank)}</span>
+              <span class="font-bold text-white">${escapeHtml(l.name)}</span>
+              <span class="text-stone-500 ml-2">${calculatePoints(l)} pts${l.customPoints !== undefined && l.customPoints !== null && l.customPoints !== '' ? ' (custom)' : ''}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="editLevel('${escapeHtml(l.uid)}')" class="px-2.5 py-1 rounded bg-[#0d0d0b] border border-gd-border text-stone-200 hover:border-yellow-400/50">Edit</button>
+              <button onclick="deleteLevel('${escapeHtml(l.uid)}')" class="px-2.5 py-1 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25">Delete</button>
+            </div>
+          </div>`).join('');
+      }
+
+      renderAdminRecordsList();
+      renderAdminOldStuffList();
+      renderAdminBonusPoints();
+      renderAdminSnapshots();
+    }
+
+    function resetAdminForm() {
+      document.getElementById('f-uid').value = '';
+      document.getElementById('f-rank').value = '';
+      document.getElementById('f-custom-points').value = '';
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-creator').value = '';
+      document.getElementById('f-verifier').value = '';
+      document.getElementById('f-id').value = '';
+      document.getElementById('f-fps').value = '360';
+      document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('f-video').value = '';
+      document.getElementById('f-tagline').value = '';
+      document.getElementById('f-desc').value = '';
+      document.getElementById('admin-form-title').innerHTML = `<i class="fa-solid fa-plus text-yellow-400 mr-1.5"></i>Add Challenge`;
+    }
+
+    function editLevel(uid) {
+      const l = levels.find(x => x.uid === uid);
+      if (!l) return;
+      document.getElementById('f-uid').value = l.uid;
+      document.getElementById('f-rank').value = l.rank;
+      document.getElementById('f-custom-points').value = (l.customPoints !== undefined && l.customPoints !== null) ? l.customPoints : '';
+      document.getElementById('f-name').value = l.name || '';
+      document.getElementById('f-creator').value = l.creator || '';
+      document.getElementById('f-verifier').value = l.verifier || '';
+      document.getElementById('f-id').value = l.id || '';
+      document.getElementById('f-fps').value = l.fps || '';
+      document.getElementById('f-date').value = l.dateAdded || '';
+      document.getElementById('f-video').value = l.video || '';
+      document.getElementById('f-tagline').value = l.tagline || '';
+      document.getElementById('f-desc').value = l.description || '';
+      document.getElementById('admin-form-title').innerHTML = `<i class="fa-solid fa-pen text-yellow-400 mr-1.5"></i>Edit Challenge`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleAdminSaveLevel(e) {
+      e.preventDefault();
+      const uid = document.getElementById('f-uid').value || ('lvl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      const rawCustom = document.getElementById('f-custom-points').value.trim();
+      const existing = levels.find(x => x.uid === uid);
+      const data = {
+        uid,
+        rank: Number(document.getElementById('f-rank').value) || 1,
+        customPoints: rawCustom === '' ? null : Number(rawCustom),
+        name: document.getElementById('f-name').value.trim(),
+        creator: document.getElementById('f-creator').value.trim(),
+        verifier: document.getElementById('f-verifier').value.trim(),
+        id: document.getElementById('f-id').value.trim(),
+        fps: document.getElementById('f-fps').value.trim(),
+        dateAdded: document.getElementById('f-date').value || new Date().toISOString().slice(0, 10),
+        video: normalizeVideoUrl(document.getElementById('f-video').value),
+        tagline: document.getElementById('f-tagline').value.trim(),
+        description: document.getElementById('f-desc').value.trim(),
+        records: existing ? (existing.records || []) : []
+      };
+      if (existing) {
+        const idx = levels.findIndex(x => x.uid === uid);
+        levels[idx] = data;
+        showToast(`Updated ${data.name}.`, 'success');
+      } else {
+        levels.push(data);
+        showToast(`Added ${data.name}.`, 'success');
+      }
+      saveLevels();
+      resetAdminForm();
+      renderAdminPanel();
+    }
+
+    function deleteLevel(uid) {
+      levels = levels.filter(l => l.uid !== uid);
+      saveLevels();
+      showToast('Challenge deleted.', 'info');
+      renderAdminPanel();
+    }
+
+    function handleAdminAddRecord(e) {
+      e.preventDefault();
+      const uid = document.getElementById('rec-level').value;
+      const lvl = levels.find(l => l.uid === uid);
+      if (!lvl) return;
+      if (!Array.isArray(lvl.records)) lvl.records = [];
+      lvl.records.push({
+        player: document.getElementById('rec-player').value.trim(),
+        percent: Number(document.getElementById('rec-percent').value) || 100,
+        date: document.getElementById('rec-date').value || new Date().toISOString().slice(0, 10),
+        video: normalizeVideoUrl(document.getElementById('rec-video').value)
+      });
+      saveLevels();
+      document.getElementById('rec-player').value = '';
+      document.getElementById('rec-video').value = '';
+      showToast('Record added.', 'success');
+      renderAdminRecordsList();
+    }
+
+    function deleteRecord(uid, idx) {
+      const lvl = levels.find(l => l.uid === uid);
+      if (!lvl || !Array.isArray(lvl.records)) return;
+      lvl.records.splice(idx, 1);
+      saveLevels();
+      showToast('Record removed.', 'info');
+      renderCurrentView();
+    }
+
+    function renderAdminRecordsList() {
+      const container = document.getElementById('admin-records-list');
+      const uid = document.getElementById('rec-level')?.value;
+      const lvl = levels.find(l => l.uid === uid);
+      if (!lvl || !lvl.records || !lvl.records.length) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-stone-500">No records on this challenge.</div>`;
+        return;
+      }
+      container.innerHTML = lvl.records.map((r, idx) => `
+        <div class="px-4 py-2 flex items-center justify-between gap-3 text-xs">
+          <div class="truncate">
+            <span class="font-bold text-white">${escapeHtml(r.player)}</span>
+            <span class="text-yellow-300 font-mono ml-1">${escapeHtml(r.percent)}%</span>
+            <span class="text-stone-500 font-mono ml-2">${escapeHtml(r.date || '')}</span>
+          </div>
+          <button type="button" onclick="deleteRecord('${escapeHtml(lvl.uid)}', ${idx})" class="text-rose-400 hover:text-rose-300 font-semibold shrink-0">Remove</button>
+        </div>`).join('');
+    }
+
+    function handleAdminBonusPoints(e) {
+      e.preventDefault();
+      const player = document.getElementById('bp-player').value.trim();
+      const points = Number(document.getElementById('bp-points').value);
+      const reason = document.getElementById('bp-reason').value.trim() || 'Admin award';
+      if (!player || Number.isNaN(points) || points === 0) return;
+      bonusPoints.push({
+        id: 'bp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        player,
+        points,
+        reason,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveBonusPoints();
+      document.getElementById('bp-player').value = '';
+      document.getElementById('bp-points').value = '';
+      document.getElementById('bp-reason').value = '';
+      showToast(`Applied ${points >= 0 ? '+' : ''}${points} pts to ${player}.`, 'success');
+      renderAdminBonusPoints();
+    }
+
+    function removeBonusPoints(entryId) {
+      bonusPoints = bonusPoints.filter(b => b.id !== entryId);
+      saveBonusPoints();
+      showToast('Removed point entry.', 'info');
+      renderAdminBonusPoints();
+    }
+
+    function renderAdminBonusPoints() {
+      const container = document.getElementById('admin-bonus-points-list');
+      if (!bonusPoints.length) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-stone-500">No bonus point entries yet.</div>`;
+        return;
+      }
+      container.innerHTML = [...bonusPoints].reverse().map(b => `
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+          <div class="min-w-0 truncate">
+            <span class="font-bold text-white">${escapeHtml(b.player)}</span>
+            <span class="font-mono font-bold ml-2 ${b.points >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${b.points >= 0 ? '+' : ''}${b.points} pts</span>
+            <span class="text-stone-400 ml-2">${escapeHtml(b.reason || '')}</span>
+            <span class="text-stone-600 font-mono ml-2">${escapeHtml(b.date || '')}</span>
+          </div>
+          <button type="button" onclick="removeBonusPoints('${escapeHtml(b.id)}')" class="text-rose-400 hover:text-rose-300 shrink-0" title="Remove"><i class="fa-regular fa-trash-can"></i></button>
+        </div>`).join('');
+    }
+
+    function resetOldStuffForm() {
+      document.getElementById('old-edit-idx').value = '-1';
+      document.getElementById('old-title').value = '';
+      document.getElementById('old-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('old-body').value = '';
+      document.getElementById('old-form-title').innerHTML = `<i class="fa-solid fa-box-archive text-yellow-400 mr-1.5"></i>Add Old Stuff Entry`;
+      document.getElementById('old-submit-btn').innerHTML = `<i class="fa-solid fa-plus mr-1"></i>Add to Old Stuff`;
+    }
+
+    function startEditOldStuff(idx) {
+      const item = oldStuff[idx];
+      if (!item) return;
+      document.getElementById('old-edit-idx').value = String(idx);
+      document.getElementById('old-title').value = item.title || '';
+      document.getElementById('old-date').value = item.date || '';
+      document.getElementById('old-body').value = item.body || '';
+      document.getElementById('old-form-title').innerHTML = `<i class="fa-solid fa-pen text-yellow-400 mr-1.5"></i>Edit Old Stuff Entry`;
+      document.getElementById('old-submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i>Update Old Stuff`;
+    }
+
+    function handleAdminSaveOldStuff(e) {
+      e.preventDefault();
+      const idx = Number(document.getElementById('old-edit-idx').value);
+      const entry = {
+        title: document.getElementById('old-title').value.trim(),
+        date: document.getElementById('old-date').value || new Date().toISOString().slice(0, 10),
+        body: document.getElementById('old-body').value.trim()
+      };
+      if (idx >= 0 && idx < oldStuff.length) {
+        oldStuff[idx] = entry;
+        showToast('Updated Old Stuff entry.', 'success');
+      } else {
+        oldStuff.unshift(entry);
+        showToast('Added entry to Old Stuff.', 'success');
+      }
+      saveOldStuff();
+      resetOldStuffForm();
+      renderAdminOldStuffList();
+      if (activeTab === 'old') renderOldStuff();
+    }
+
+    function renderAdminOldStuffList() {
+      const container = document.getElementById('admin-old-stuff-list');
+      if (!container) return;
+      if (!oldStuff.length) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-stone-500">No Old Stuff entries yet.</div>`;
+        return;
+      }
+      container.innerHTML = oldStuff.map((item, idx) => `
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+          <div class="min-w-0 truncate">
+            <span class="font-bold text-white">${escapeHtml(item.title)}</span>
+            <span class="text-stone-500 font-mono ml-2">${escapeHtml(item.date || '')}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="startEditOldStuff(${idx})" class="text-yellow-300 hover:text-yellow-200 font-semibold">Edit</button>
+            <button type="button" onclick="deleteOldStuff(${idx})" class="text-rose-400 hover:text-rose-300 font-semibold">Remove</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function deleteOldStuff(idx) {
+      oldStuff.splice(idx, 1);
+      saveOldStuff();
+      resetOldStuffForm();
+      showToast('Removed Old Stuff entry.', 'info');
+      renderAdminOldStuffList();
+      if (activeTab === 'old') renderOldStuff();
+    }
+
+    function handleAdminSaveSnapshot(e) {
+      e.preventDefault();
+      const editId = document.getElementById('tm-edit-id').value;
+      const date = document.getElementById('tm-date').value;
+      const label = document.getElementById('tm-label').value.trim();
+      if (!date) return;
+      if (editId) {
+        const snap = snapshots.find(s => s.id === editId);
+        if (snap) {
+          snap.date = date;
+          snap.label = label || 'Snapshot';
+          if (document.getElementById('tm-overwrite-levels')?.checked) {
+            snap.levels = JSON.parse(JSON.stringify(levels));
+            snap.bonusPoints = JSON.parse(JSON.stringify(bonusPoints));
+          }
+          saveSnapshots();
+          showToast(`Updated snapshot for ${date}.`, 'success');
+        }
+        cancelEditSnapshot();
+      } else {
+        snapshots.push({
+          id: 'snap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date,
+          label: label || 'Snapshot',
+          levels: JSON.parse(JSON.stringify(levels)),
+          bonusPoints: JSON.parse(JSON.stringify(bonusPoints))
+        });
+        saveSnapshots();
+        document.getElementById('tm-label').value = '';
+        showToast(`Saved Time Machine snapshot for ${date}.`, 'success');
+      }
+      updateTimeMachineBanner();
+      renderAdminSnapshots();
+    }
+
+    function editSnapshot(id) {
+      const snap = snapshots.find(s => s.id === id);
+      if (!snap) return;
+      editingSnapshotId = id;
+      document.getElementById('snap-edit-subtitle').textContent = `${snap.date} — ${snap.label || 'Snapshot'}`;
+      renderSnapEditLevels();
+      document.getElementById('snap-edit-modal').classList.remove('hidden');
+    }
+
+    function closeSnapEditModal() {
+      editingSnapshotId = null;
+      editingSnapLevelUid = null;
+      document.getElementById('snap-edit-modal').classList.add('hidden');
+    }
+
+    function toggleSnapLevelVictors(uid) {
+      editingSnapLevelUid = editingSnapLevelUid === uid ? null : uid;
+      renderSnapEditLevels();
+    }
+
+    function handleAddVictorToSnapshotLevel(e, uid) {
+      e.preventDefault();
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!snap || !Array.isArray(snap.levels)) return;
+      const lvl = snap.levels.find(l => l.uid === uid);
+      if (!lvl) return;
+      if (!Array.isArray(lvl.records)) lvl.records = [];
+      const playerInput = document.getElementById(`sv-player-${uid}`);
+      const percentInput = document.getElementById(`sv-percent-${uid}`);
+      const videoInput = document.getElementById(`sv-video-${uid}`);
+      const player = (playerInput?.value || '').trim();
+      const percent = Number(percentInput?.value) || 100;
+      const video = normalizeVideoUrl(videoInput?.value || '');
+      if (!player) return;
+      lvl.records.push({
+        player,
+        percent,
+        date: snap.date || new Date().toISOString().slice(0, 10),
+        video
+      });
+      saveSnapshots();
+      showToast(`Added victor ${player} to ${lvl.name}.`, 'success');
+      renderSnapEditLevels();
+      if (activeSnapshotId === snap.id) renderCurrentView();
+    }
+
+    function removeVictorFromSnapshotLevel(uid, idx) {
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!snap || !Array.isArray(snap.levels)) return;
+      const lvl = snap.levels.find(l => l.uid === uid);
+      if (!lvl || !Array.isArray(lvl.records)) return;
+      lvl.records.splice(idx, 1);
+      saveSnapshots();
+      showToast('Removed victor from snapshot.', 'info');
+      renderSnapEditLevels();
+      if (activeSnapshotId === snap.id) renderCurrentView();
+    }
+
+    function renderSnapEditLevels() {
+      const container = document.getElementById('snap-edit-levels-list');
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!container || !snap) return;
+      const list = Array.isArray(snap.levels) ? [...snap.levels].sort((a, b) => (Number(a.rank) || 0) - (Number(b.rank) || 0)) : [];
+      if (!list.length) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-stone-500">No levels in this snapshot yet. Add one above or import a JSON file.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(l => {
+        const recs = Array.isArray(l.records) ? l.records : [];
+        const isOpen = editingSnapLevelUid === l.uid;
+        return `
+        <div class="divide-y divide-gd-border/40">
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+            <div class="min-w-0 truncate">
+              <span class="font-mono font-bold text-amber-300 mr-2">#${escapeHtml(l.rank)}</span>
+              <span class="font-bold text-white">${escapeHtml(l.name)}</span>
+              <span class="text-stone-500 ml-2">by ${escapeHtml(l.creator || 'Unknown')}</span>
+              <span class="text-yellow-300/80 ml-2 font-mono">${recs.length} victor${recs.length === 1 ? '' : 's'}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="toggleSnapLevelVictors('${escapeHtml(l.uid)}')" class="px-2 py-1 rounded bg-yellow-400/15 border border-yellow-400/35 text-yellow-200 hover:bg-yellow-400/25 font-semibold">
+                <i class="fa-solid fa-users mr-1"></i>Victors
+              </button>
+              <button type="button" onclick="removeLevelFromSnapshot('${escapeHtml(l.uid)}')" class="px-2 py-1 rounded bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 font-semibold">Remove</button>
+            </div>
+          </div>
+          ${isOpen ? `
+            <div class="px-4 py-3 bg-[#141410] space-y-2.5">
+              <form onsubmit="handleAddVictorToSnapshotLevel(event, '${escapeHtml(l.uid)}')" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input id="sv-player-${escapeHtml(l.uid)}" type="text" required placeholder="Victor name" class="sm:col-span-4 bg-[#0d0d0b] border border-gd-border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gd-accent" />
+                <input id="sv-percent-${escapeHtml(l.uid)}" type="number" min="1" max="100" value="100" required class="sm:col-span-2 bg-[#0d0d0b] border border-gd-border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gd-accent" />
+                <input id="sv-video-${escapeHtml(l.uid)}" type="url" placeholder="YouTube, Medal, or Twitch URL" class="sm:col-span-4 bg-[#0d0d0b] border border-gd-border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gd-accent" />
+                <button type="submit" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-yellow-400 text-[#0d0d0b] hover:opacity-90 transition-opacity">Add</button>
+              </form>
+              ${recs.length ? `
+                <div class="space-y-1">
+                  ${recs.map((r, idx) => `
+                    <div class="flex items-center justify-between gap-2 text-xs bg-[#0d0d0b] border border-gd-border/60 rounded-lg px-3 py-1.5">
+                      <div class="truncate">
+                        <span class="font-bold text-white">${escapeHtml(r.player)}</span>
+                        <span class="text-yellow-300 font-mono ml-1">${escapeHtml(r.percent)}%</span>
+                      </div>
+                      <button type="button" onclick="removeVictorFromSnapshotLevel('${escapeHtml(l.uid)}', ${idx})" class="text-rose-400 hover:text-rose-300 font-semibold shrink-0">Remove</button>
+                    </div>`).join('')}
+                </div>` : `<div class="text-[11px] text-stone-500">No victors on this level yet.</div>`}
+            </div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function handleAddLevelToSnapshot(e) {
+      e.preventDefault();
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!snap) return;
+      if (!Array.isArray(snap.levels)) snap.levels = [];
+      const rank = Number(document.getElementById('snap-lvl-rank').value) || 1;
+      const name = document.getElementById('snap-lvl-name').value.trim();
+      const creator = document.getElementById('snap-lvl-creator').value.trim();
+      if (!name) return;
+      snap.levels.push({
+        uid: 'slvl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        rank,
+        name,
+        creator,
+        verifier: creator,
+        id: '',
+        fps: '360',
+        dateAdded: snap.date || new Date().toISOString().slice(0, 10),
+        video: '',
+        tagline: '',
+        description: '',
+        records: []
+      });
+      saveSnapshots();
+      document.getElementById('snap-lvl-rank').value = '';
+      document.getElementById('snap-lvl-name').value = '';
+      document.getElementById('snap-lvl-creator').value = '';
+      showToast(`Added ${name} to ${snap.date}.`, 'success');
+      renderSnapEditLevels();
+      renderAdminSnapshots();
+      if (activeSnapshotId === snap.id) renderCurrentView();
+    }
+
+    function removeLevelFromSnapshot(uid) {
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!snap || !Array.isArray(snap.levels)) return;
+      snap.levels = snap.levels.filter(l => l.uid !== uid);
+      saveSnapshots();
+      showToast('Removed level from snapshot.', 'info');
+      renderSnapEditLevels();
+      renderAdminSnapshots();
+      if (activeSnapshotId === snap.id) renderCurrentView();
+    }
+
+    function importJsonIntoSnapshot(e) {
+      const file = e.target.files?.[0];
+      const snap = snapshots.find(s => s.id === editingSnapshotId);
+      if (!file || !snap) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const importedLevels = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.levels) ? parsed.levels : null);
+          if (!importedLevels) {
+            showToast('JSON must be a level array or contain a "levels" array.', 'error');
+            return;
+          }
+          snap.levels = importedLevels;
+          if (!Array.isArray(parsed) && Array.isArray(parsed?.bonusPoints)) {
+            snap.bonusPoints = parsed.bonusPoints;
+          }
+          saveSnapshots();
+          showToast(`Imported ${importedLevels.length} level(s) into ${snap.date}.`, 'success');
+          renderSnapEditLevels();
+          renderAdminSnapshots();
+          if (activeSnapshotId === snap.id) renderCurrentView();
+        } catch (err) {
+          showToast('Failed to parse JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function cancelEditSnapshot() {
+      document.getElementById('tm-edit-id').value = '';
+      document.getElementById('tm-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('tm-label').value = '';
+      document.getElementById('tm-submit-btn').innerHTML = `<i class="fa-solid fa-camera mr-1"></i>Save Date`;
+      document.getElementById('tm-cancel-btn').classList.add('hidden');
+      document.getElementById('tm-overwrite-wrap').classList.add('hidden');
+      document.getElementById('tm-overwrite-levels').checked = false;
+    }
+
+    function deleteSnapshot(id) {
+      if (document.getElementById('tm-edit-id')?.value === id) cancelEditSnapshot();
+      snapshots = snapshots.filter(s => s.id !== id);
+      if (activeSnapshotId === id) {
+        activeSnapshotId = null;
+        updateTimeMachineBanner();
+      }
+      saveSnapshots();
+      showToast('Deleted snapshot.', 'info');
+      renderAdminSnapshots();
+    }
+
+    function renderAdminSnapshots() {
+      const container = document.getElementById('admin-snapshots-list');
+      if (!container) return;
+      const dateInput = document.getElementById('tm-date');
+      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      const sorted = [...snapshots].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (!sorted.length) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-stone-500">No snapshots saved yet.</div>`;
+        return;
+      }
+      container.innerHTML = sorted.map(s => `
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-amber-300">${escapeHtml(s.date)}</span>
+            <span class="text-white font-semibold ml-2">${escapeHtml(s.label || 'Snapshot')}</span>
+            <span class="text-stone-500 ml-2">${s.levels?.length || 0} levels</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="selectSnapshot('${escapeHtml(s.id)}')" class="px-2 py-1 rounded bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-200 font-semibold">View</button>
+            <button type="button" onclick="editSnapshot('${escapeHtml(s.id)}')" class="px-2 py-1 rounded bg-[#0d0d0b] border border-gd-border text-stone-200 hover:border-yellow-400/50 font-semibold">Edit</button>
+            <button type="button" onclick="deleteSnapshot('${escapeHtml(s.id)}')" class="text-rose-400 hover:text-rose-300" title="Delete snapshot"><i class="fa-regular fa-trash-can"></i></button>
+          </div>
+        </div>`).join('');
+    }
+
+    function exportArchiveJson() {
+      const blob = new Blob([JSON.stringify({ levels, oldStuff, bonusPoints, snapshots }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ducty-archive-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup.', 'success');
+    }
+
+    function importArchiveJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.levels)) { levels = parsed.levels; saveLevels(); }
+            if (Array.isArray(parsed.oldStuff)) { oldStuff = parsed.oldStuff; saveOldStuff(); }
+            if (Array.isArray(parsed.bonusPoints)) { bonusPoints = parsed.bonusPoints; saveBonusPoints(); }
+            else if (parsed.bonusPoints && typeof parsed.bonusPoints === 'object') {
+              bonusPoints = Object.entries(parsed.bonusPoints).map(([player, info], idx) => ({
+                id: `bp_imp_${idx}_${Date.now()}`,
+                player,
+                points: Number(info?.points) || 0,
+                reason: info?.reason || 'Admin award',
+                date: info?.updatedAt || new Date().toISOString().slice(0, 10)
+              }));
+              saveBonusPoints();
+            }
+            if (Array.isArray(parsed.snapshots)) { snapshots = parsed.snapshots; saveSnapshots(); }
+            showToast('Imported JSON backup!', 'success');
+            renderCurrentView();
+          } else {
+            showToast('Invalid JSON format.', 'error');
+          }
+        } catch (err) {
+          showToast('Failed to parse JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // Boot
+    loadLocalState();
+    updateLiveDate();
+    resetAdminForm();
+    resetOldStuffForm();
+    renderCurrentView();
+    pullCloudState(false);
+  </script>
+</body>
+</html>
